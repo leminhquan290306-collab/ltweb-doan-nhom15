@@ -1,0 +1,67 @@
+[33m39d625e[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Cap nhat chuc nang san pham va hien thi
+[33m4796f97[m Bo sung tai lieu phan quyen CSDL theo nguyen tac toi thieu
+[33m4963fdc[m Chan truy cap cac file cau hinh noi bo
+[33m9634220[m Hoan thien bao mat bien moi truong theo Bang 1
+[33mff5eb37[m Bo sung HTTP security headers
+[33m8af64b9[m Bo sung Secure cho cookie san pham da xem
+[33m254cff9[m Hoan thien bao mat CSRF theo Bang 1
+[33m5af26c3[m Hoan thanh bao mat Phan A
+[33m51c34cd[m Hoan thien bao mat phan A va loai bo inline CSS
+[33m2d8cba6[m :wqHoan thien Phan B: tang cuong bao mat va sua loi W5C
+[33m9dd4616[m Sua: dong bộ csrfField trong inc/ham.php va hoàn thành ca kiem thu bao mat
+[33m8fa0fb8[m Hoan thien bao mat phan A va loai bo inline CSS
+[33m3f539f6[m Hoàn thiện các trang, fix lỗi W3C và chuẩn bị báo cáo
+[33me6e9a74[m Hoan thien cac chuc nang phan A
+[33mf6adcc3[m docs: them anh minh chung Phan B cho Quan va Dung
+[33me0f2e75[m feat: bo sung thong ke luot xem 7 ngay cho Dung
+[33m1a227bf[m Cập nhật toàn bộ tính năng giỏ hàng, đơn hàng và liên hệ
+[33m414ba2f[m fix: cap nhat xu ly tai khoan
+[33m115222c[m feat: them nhat ky hoc tap va danh sach cong viec
+[33m76083b3[m feat: them dang ky va dang nhap tai khoan khach
+[33m0284cb5[m Them minh chung W3C cho trang gioi thieu Quoc
+[33md602901[m Hoan thanh Phan B - MySQL cho trang ca nhan Quoc
+[33m4dc1b6e[m Them anh minh chung kiem tra phan B cua Quoc
+[33m4110000[m Them lien ket dang nhap vao menu
+[33m6946cf0[m Cap nhat bai tap moi nhat
+[33mb87e22d[m Them chu thich vao trang gioi thieu ca nhan
+[33m8e507b5[m Merge branch 'main' of https://github.com/leminhquan290306-collab/ltweb-doan-nhom15
+[33m5e8307a[m Them so luu but, bo dem luot xem va toi uu W3C 0 loi cho trang ca nhan 3120224032
+[33mf271da4[m Cap nhat header va JavaScript trang chu
+[33mdded7ac[m[33m ([m[1;33mtag: [m[1;33mbtn5[m[33m)[m Hoan thanh TH5 Phan B - PHP trang ca nhan
+[33ma4e08db[m Hoan thien trang ca nhan 3120224032
+[33md8e7776[m Sua loi W3C cho trang gioi thieu cua Quoc
+[33md243125[m feat: hoan thien Part A PHP
+[33m9e0aa99[m feat: them composer va cau truc php
+[33mfebd1a3[m chore: chuyen project tu HTML sang PHP
+[33m83cd463[m[33m ([m[1;33mtag: [m[1;33mbtn4[m[33m)[m Sua favicon cho trang chu
+[33m7774a33[m Them anh kiem tra W3C cho Part B
+[33m1985de5[m Cap nhat lai ten file gioithieu va dong bo duong dan
+[33m62025e2[m Them tuong tac thu gon mo rong va nut len dau cho trang ca nhan Le Minh Quan
+[33m0bf0eac[m Hoan thien cac chuc nang JavaScript cho website do an
+[33mea835a5[m Hoan thien chuc nang dem nguoc, copy email va bang kiem thu 4 cho trang ca nhan cua Dung
+[33m856786d[m Cap nhat lien ket thanh vien
+[33m90ac389[m Doi ten thu muc thanh vien theo MSSV
+[33m0c034a1[m Hoan thanh kiem tra va JavaScript Part C
+[33m35d1827[m Merge branch 'main' of https://github.com/leminhquan290306-collab/ltweb-doan-nhom15
+[33m1a7cce6[m Hoan thanh kiem tra va JavaScript Part C
+[33mbfd9c3d[m Doi ten thu muc ca nhan thanh 3120224116_leminhquan
+[33mbb759e0[m Merge branch 'main' of https://github.com/leminhquan290306-collab/ltweb-doan-nhom15
+[33m7e473f5[m Update links to 3120224032_dung in gioi-thieu.html
+[33m2edb68f[m Merge branch 'main' of https://github.com/leminhquan290306-collab/ltweb-doan-nhom15
+[33m06ebcd6[m Hoan thanh Part C JavaScript trang ca nhan
+[33ma259f59[m Hoan thanh kiem tra chat luong va cap nhat bao cao phan C
+[33m53d3a18[m Thu don thu muc va hoan thanh kiem tra chat luong
+[33m3df26d9[m Them trang gioi thieu thanh vien
+[33m02c5aaa[m Hoan thien trang ca nhan va cap nhat kiem tra
+[33m1a63587[m Hoan thanh Phan C: Them CSS responsive, file HTML ca nhan va anh minh chung kiem tra
+[33me784df1[m Hoan thien Part C trang ca nhan Le Minh Quan
+[33mf16b7c5[m Doi ten thu muc ca nhan thanh 24CNTT2_dung
+[33m4e16766[m Hoan thien giao dien responsive va Bootstrap cho Part B
+[33m2fa814c[m Cap nhat bao cao phan A va anh kiem tra
+[33mb182d09[m Sua lien ket gioi thieu thanh vien
+[33m404c111[m Them anh kiem tra W3C va Lighthouse Phan C
+[33m9b0c4c9[m Hoan thien trang gioi thieu thanh vien
+[33m46a2989[m Cap nhat anh kiem tra W3C va Lighthouse
+[33madf0d71[m Hoan thien bo khung HTML5
+[33m5c6b02e[m Sửa lỗi cuối file gioi-thieu
+[33mb18d315[m Dựng bộ khung HTML5 website quà tặng
