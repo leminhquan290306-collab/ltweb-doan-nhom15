@@ -1,0 +1,428 @@
+/* =========================================
+03 - BỐ CỤC
+========================================= */
+
+/* =========================================
+KHUNG TRANG - MOBILE FIRST
+========================================= */
+
+.trang {
+    min-height: 100vh;
+    display: grid;
+    grid-template-areas:
+        "dau"
+        "menu"
+        "chinh"
+        "chan";
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr auto;
+}
+
+/* Gán khu vực cho các phần chính */
+
+.trang > header {
+    grid-area: dau;
+}
+
+.trang > nav {
+    grid-area: menu;
+}
+
+/* Nội dung chính */
+
+.trang > main {
+    grid-area: chinh;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+.trang > footer {
+    grid-area: chan;
+}
+
+/* =========================================
+MENU
+========================================= */
+
+/*
+ * Khi JavaScript tắt:
+ * menu vẫn hiển thị bình thường.
+ */
+
+.menu-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    list-style: none;
+}
+
+/*
+ * Nút menu chỉ xuất hiện khi JavaScript được bật.
+ */
+
+.nut-menu {
+    display: none;
+}
+
+/* =========================================
+CÁC SECTION
+========================================= */
+
+.trang > main > section {
+    width: 100%;
+    margin-bottom: 1.5rem;
+}
+
+/* Hero */
+
+.hero {
+    width: 100%;
+}
+
+/* Card */
+
+.card {
+    width: 100%;
+}
+
+/* =========================================
+LƯỚI SẢN PHẨM / CARD
+========================================= */
+
+.luoi-san-pham {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+}
+
+.luoi-the {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+}
+
+/* =========================================
+NHÓM NÚT
+========================================= */
+
+.nhom-nut {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+/* =========================================
+TRANG CHI TIẾT
+========================================= */
+
+/* Mobile: nội dung xếp thành 1 cột */
+
+.noi-dung-chi-tiet {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+}
+
+/* Tránh phần tử con làm tràn ngang */
+
+.chi-tiet-chinh,
+.chi-tiet-phu {
+    min-width: 0;
+}
+
+/* Hình ảnh trong trang chi tiết */
+
+.chi-tiet-chinh img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Video responsive */
+
+.video-san-pham {
+    display: block;
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    border: 0;
+}
+
+/* =========================================
+DANH SÁCH THÀNH VIÊN
+========================================= */
+
+.danh-sach-thanh-vien {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+/* =========================================
+THÔNG TIN LIÊN HỆ
+========================================= */
+
+.thong-tin-lien-he {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+/* =========================================
+MENU MOBILE KHI CÓ JAVASCRIPT
+========================================= */
+
+@media (max-width: 767px) {
+
+    /*
+     * Khi JS hoạt động, hiện nút Menu.
+     */
+
+    .js .nut-menu {
+        display: inline-block;
+        margin: 0.5rem 1rem;
+        padding: 0.5rem 1rem;
+        cursor: pointer;
+    }
+
+    /*
+     * Khi JS hoạt động, menu mobile mặc định đóng.
+     */
+
+    .js .menu-list {
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+    }
+
+    /*
+     * Khi nhấn nút Menu, JavaScript thêm class "mo".
+     */
+
+    .js .menu-list.mo {
+        display: flex;
+    }
+
+    /*
+     * Link menu dễ bấm trên màn hình nhỏ.
+     */
+
+    .js .menu-list a {
+        display: block;
+        padding: 0.75rem 1rem;
+    }
+}
+
+/* =========================================
+BREAKPOINT 1 - TỪ 768PX
+========================================= */
+
+@media (min-width: 768px) {
+
+    .trang {
+        grid-template-areas:
+            "dau dau"
+            "menu menu"
+            "chinh chinh"
+            "chan chan";
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .trang > main {
+        padding: 2rem;
+    }
+
+    .menu-list {
+        gap: 1rem;
+    }
+
+    /*
+     * Trên màn hình lớn, nút Menu không cần thiết.
+     */
+
+    .nut-menu {
+        display: none;
+    }
+
+    .menu-list {
+        display: flex;
+    }
+
+    /* Các section thông thường xếp thành 2 cột */
+
+    .trang > main {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+    }
+
+    /* Hero chiếm toàn bộ chiều rộng */
+
+    .trang > main > .hero {
+        grid-column: 1 / -1;
+    }
+
+    /* Section danh sách sản phẩm chiếm toàn bộ chiều rộng */
+
+    .trang > main > .danh-sach-san-pham {
+        grid-column: 1 / -1;
+    }
+
+    /* Section cuối chiếm toàn bộ chiều rộng */
+
+    .trang > main > section:last-child {
+        grid-column: 1 / -1;
+    }
+
+    /* =====================================
+       CHI TIẾT: 2 CỘT TRÊN DESKTOP
+       ===================================== */
+
+    .trang > main.noi-dung-chi-tiet {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 260px;
+        gap: 1.5rem;
+    }
+
+    .chi-tiet-chinh {
+        min-width: 0;
+    }
+
+    .chi-tiet-phu {
+        min-width: 0;
+    }
+}
+
+/* =========================================
+BREAKPOINT 2 - TỪ 1024PX
+========================================= */
+
+@media (min-width: 1024px) {
+
+    .trang > main {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2rem;
+        padding: 2.5rem;
+    }
+
+    /* Hero chiếm toàn bộ chiều rộng */
+
+    .trang > main > .hero {
+        grid-column: 1 / -1;
+    }
+
+    /* Section danh sách sản phẩm chiếm toàn bộ chiều rộng */
+
+    .trang > main > .danh-sach-san-pham {
+        grid-column: 1 / -1;
+    }
+
+    /* Section cuối chiếm toàn bộ chiều rộng */
+
+    .trang > main > section:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .menu-list {
+        justify-content: center;
+    }
+
+    .danh-sach-thanh-vien {
+        gap: 1.5rem;
+    }
+
+    /* =====================================
+       CHI TIẾT: CỘT PHỤ RỘNG HƠN
+       ===================================== */
+
+    .trang > main.noi-dung-chi-tiet {
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 2rem;
+    }
+}
+
+/* =========================================
+DANH SÁCH SẢN PHẨM - ĐẢM BẢO TOÀN CHIỀU RỘNG
+========================================= */
+
+.trang > main > .danh-sach-san-pham {
+    min-width: 0;
+}
+/* Tiêu đề và tài khoản ở hàng đầu */
+.dau-trang {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.dau-trang-noi-dung {
+    min-width: 0;
+}
+
+.dau-trang-tai-khoan {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    flex-shrink: 0;
+}
+
+.dau-trang-tai-khoan a {
+    display: inline-block;
+    padding: 0.65rem 1rem;
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 600;
+    border: 1px solid #ffffff;
+    border-radius: 8px;
+}
+
+.dau-trang-tai-khoan a:hover {
+    background-color: #ffffff;
+    color: var(--mau-chinh);
+}
+
+@media (max-width: 600px) {
+    .dau-trang {
+        flex-direction: column;
+    }
+
+    .dau-trang-tai-khoan {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+}
+
+/* =========================================
+   BỐ CỤC RIÊNG TRANG CHỦ
+========================================= */
+
+@media (min-width: 768px) {
+    .trang > main.trang-chu {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+    }
+
+    .trang > main.trang-chu > .hero,
+    .trang > main.trang-chu > section:nth-of-type(5),
+    .trang > main.trang-chu > section:nth-of-type(6),
+    .trang > main.trang-chu > section:last-of-type {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (min-width: 1024px) {
+    .trang > main.trang-chu {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2rem;
+    }
+}

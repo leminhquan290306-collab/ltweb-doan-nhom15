@@ -12,3 +12,18 @@
 /logs/*
 !/logs/.gitkeep
 !/logs/.htaccess
+# Laravel environment and dependencies
+/laravel-app/.env
+/laravel-app/.env.*
+!/laravel-app/.env.example
+/laravel-app/vendor/
+/laravel-app/node_modules/
+
+# Laravel generated files
+/laravel-app/storage/*.key
+/laravel-app/storage/logs/*
+/laravel-app/bootstrap/cache/*.php
+/laravel-app/.phpunit.cache/
+# Local backup and macOS files
+/laravel-app/config/database.php.bak
+.DS_Store
