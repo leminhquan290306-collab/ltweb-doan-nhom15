@@ -44,7 +44,11 @@
 
         {{ $thongBaos->links() }}
 
-        <a href="{{ route('orders.index') }}">← Quay lại đơn hàng của tôi</a>
+        @if (auth()->user()->vai_tro === 'quan_tri')
+    <a href="{{ route('admin.orders.index') }}">← Quay lại quản lý đơn hàng</a>
+@else
+    <a href="{{ route('orders.index') }}">← Quay lại đơn hàng của tôi</a>
+@endif
     </section>
 </main>
 @endsection

@@ -5,26 +5,83 @@ namespace App\Http\Controllers\NhanVien;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Models\User;
+use App\Notifications\StaffPackingCompleted;
 
 class DonHangController extends Controller
 {
-    public function index(Request $request)
-    {
-        if (auth()->user()->vai_tro !== 'nhan_vien') {
-            abort(403);
-        }
 
-        $ngay = $request->input('ngay', now()->toDateString());
-
-        $donHangs = DB::table('don_hang')
-            ->whereDate('ngay_giao_hang', $ngay)
-            ->whereIn('trang_thai', ['da_xac_nhan', 'dang_dong_goi'])
-            ->orderBy('ngay_giao_hang')
-            ->orderBy('id')
-            ->get();
-
-               return view('nhan-vien.don-hang.index', compact('donHangs', 'ngay'));
+public function index(Request $request)
+{
+    if (auth()->user()->vai_tro !== 'nhan_vien') {
+        abort(403);
     }
+
+    
+$ngay = $request->input('ngay', now()->toDateString());
+
+$cacNhom = [
+    'tat-ca' => [
+        'ten' => 'Tất cả đơn hàng',
+        'trang_thai' => [
+            'moi',
+            'da_xac_nhan',
+            'dang_dong_goi',
+            'dang_giao',
+            'hoan_thanh',
+            'da_huy',
+        ],
+    ],
+    'can-dong-goi' => [
+        'ten' => 'Đơn hàng cần đóng gói',
+        'trang_thai' => ['da_xac_nhan'],
+    ],
+    'dang-dong-goi' => [
+        'ten' => 'Đơn hàng đang đóng gói',
+        'trang_thai' => ['dang_dong_goi'],
+    ],
+    'dang-giao' => [
+        'ten' => 'Đơn hàng đang giao',
+        'trang_thai' => ['dang_giao'],
+    ],
+    'hoan-thanh' => [
+        'ten' => 'Đơn hàng đã hoàn thành',
+        'trang_thai' => ['hoan_thanh'],
+    ],
+    'da-huy' => [
+        'ten' => 'Đơn hàng đã hủy',
+        'trang_thai' => ['da_huy'],
+    ],
+];
+
+$nhom = $request->input('nhom', 'can-dong-goi');
+
+if (!isset($cacNhom[$nhom])) {
+    $nhom = 'can-dong-goi';
+}
+
+$query = DB::table('don_hang')
+    ->whereIn('trang_thai', $cacNhom[$nhom]['trang_thai']);
+
+if ($nhom !== 'tat-ca') {
+    $query->whereDate('ngay_giao_hang', $ngay);
+}
+
+$donHangs = $query
+    ->orderByDesc('ngay_tao')
+    ->orderByDesc('id')
+    ->get();
+
+$tenNhom = $cacNhom[$nhom]['ten'];
+
+
+    return view('nhan-vien.don-hang.index', compact(
+        'donHangs',
+        'ngay',
+        'nhom',
+        'tenNhom'
+    ));
+}
 
     public function show($id)
     {
@@ -68,4 +125,35 @@ class DonHangController extends Controller
             'hopQuas'
         ));
     }
+    public function reportPacked($id)
+{
+    if (auth()->user()->vai_tro !== 'nhan_vien') {
+        abort(403);
+    }
+
+    $donHang = DB::table('don_hang')
+        ->where('id', $id)
+        ->first();
+
+    if (!$donHang) {
+        abort(404);
+    }
+
+if ($donHang->trang_thai !== 'da_xac_nhan') {
+    return back()->withErrors([
+        'trang_thai' => 'Chỉ có thể xác nhận đóng gói với đơn hàng đã được xác nhận.',
+    ]);
+}
+
+    $admins = User::where('vai_tro', 'quan_tri')->get();
+
+    foreach ($admins as $admin) {
+        $admin->notify(new StaffPackingCompleted($id));
+    }
+
+    return back()->with(
+        'thong_bao',
+        'Đã gửi thông báo đóng gói hoàn tất đến quản trị viên.'
+    );
+}
 }

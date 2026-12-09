@@ -29,9 +29,43 @@
 
         <p>Vui lòng nhập đúng số tiền và nội dung chuyển khoản để cửa hàng dễ xác nhận.</p>
 
-        <p style="color: #b45309;">
-            Đơn hàng sẽ được xác nhận thanh toán sau khi cửa hàng kiểm tra giao dịch.
-        </p>
+        @if (session('thong_bao'))
+    <div style="padding: 12px; margin: 15px 0; background: #dcfce7; color: #166534; border-radius: 8px;">
+        {{ session('thong_bao') }}
+    </div>
+@endif
+
+@if ($errors->has('thanh_toan'))
+    <div style="padding: 12px; margin: 15px 0; background: #fee2e2; color: #991b1b; border-radius: 8px;">
+        {{ $errors->first('thanh_toan') }}
+    </div>
+@endif
+
+@if ($donHang->trang_thai_thanh_toan === 'da_thanh_toan')
+    <p style="color: green; font-weight: bold;">
+        Đơn hàng đã được cửa hàng xác nhận thanh toán.
+    </p>
+@elseif ($donHang->trang_thai_thanh_toan === 'cho_xac_nhan')
+    <p style="color: #b45309; font-weight: bold;">
+        Bạn đã báo thanh toán. Cửa hàng đang kiểm tra giao dịch BIDV.
+    </p>
+@elseif ($donHang->trang_thai !== 'da_huy')
+    <p style="color: #b45309;">
+        Sau khi chuyển khoản thành công, hãy nhấn nút bên dưới để báo cửa hàng kiểm tra.
+    </p>
+
+    <form method="POST" action="{{ route('orders.report-payment', $donHang->id) }}"
+          onsubmit="return confirm('Bạn xác nhận đã chuyển khoản cho đơn hàng này?');">
+        @csrf
+        <button type="submit" class="btn btn--chinh">
+            Tôi đã thanh toán
+        </button>
+    </form>
+@else
+    <p style="color: red; font-weight: bold;">
+        Đơn hàng đã bị hủy.
+    </p>
+@endif
 
         <a href="{{ route('orders.index') }}" class="btn btn--chinh">
             Xem đơn hàng của tôi

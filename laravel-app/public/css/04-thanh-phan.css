@@ -490,3 +490,47 @@ footer a:focus-visible {
     outline: 3px solid var(--mau-focus);
     outline-offset: 2px;
 }
+/* =========================================
+   PHÂN TRANG QUẢN TRỊ
+   ========================================= */
+
+.phan-trang-admin {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin: 24px 0;
+}
+
+.phan-trang-admin__nut {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #dddddd;
+    border-radius: 6px;
+    background-color: #ffffff;
+    color: #7a284b;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.phan-trang-admin__nut:hover {
+    background-color: #f8eaf0;
+    color: #48162c;
+}
+
+.phan-trang-admin__nut.active {
+    background-color: #7a284b;
+    border-color: #7a284b;
+    color: #ffffff;
+}
+
+.phan-trang-admin__nut.disabled {
+    color: #aaaaaa;
+    background-color: #f5f5f5;
+    cursor: not-allowed;
+}

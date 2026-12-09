@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use App\Notifications\OrderStatusUpdated;
+use App\Notifications\PaymentStatusUpdated;
 use App\Models\User;
 
 class OrderController extends Controller
@@ -23,6 +24,7 @@ class OrderController extends Controller
                 'dh.nguoi_dung_id',
                 'dh.tong_tien',
                 'dh.trang_thai',
+                'dh.trang_thai_thanh_toan',
                 'dh.ngay_tao',
                 'nd.ho_ten',
                 'nd.email'
@@ -75,11 +77,25 @@ class OrderController extends Controller
                 ->orderBy('id')
                 ->get();
         }
+                // Lấy danh sách hộp quà mẫu trong đơn hàng
+        $danhSachHopMau = DB::table('don_hang_hop_mau')
+            ->where('don_hang_id', $id)
+            ->orderBy('id')
+            ->get();
 
-        return view('admin.orders.show', compact(
+        // Lấy các món quà bên trong từng hộp mẫu
+        foreach ($danhSachHopMau as $hopMau) {
+            $hopMau->chiTietQua = DB::table('chi_tiet_don_hop_mau')
+                ->where('don_hang_hop_mau_id', $hopMau->id)
+                ->orderBy('id')
+                ->get();
+        }
+
+                return view('admin.orders.show', compact(
             'donHang',
             'chiTietDonHang',
-            'danhSachHopQua'
+            'danhSachHopQua',
+            'danhSachHopMau'
         ));
     }
 
@@ -101,14 +117,14 @@ class OrderController extends Controller
 
             abort_if(!$donHang, 404);
 
-            $luongTrangThai = [
-                'moi' => ['da_xac_nhan', 'da_huy'],
-                'da_xac_nhan' => ['dang_dong_goi', 'da_huy'],
-                'dang_dong_goi' => ['dang_giao'],
-                'dang_giao' => ['hoan_thanh'],
-                'hoan_thanh' => [],
-                'da_huy' => [],
-            ];
+           $luongTrangThai = [
+    'moi' => ['da_xac_nhan', 'da_huy'],
+    'da_xac_nhan' => ['dang_giao', 'da_huy'],
+    'dang_dong_goi' => ['dang_giao'],
+    'dang_giao' => ['hoan_thanh'],
+    'hoan_thanh' => [],
+    'da_huy' => [],
+];
 
             $trangThaiMoi = $request->input('trang_thai');
             $trangThaiHienTai = $donHang->trang_thai;
@@ -150,34 +166,44 @@ if ($khachHang) {
 
 return back()->with('thong_bao', 'Cập nhật trạng thái đơn hàng thành công.');
     }
-    public function confirmPayment($id)
-    {
-        if (!auth()->check() || auth()->user()->vai_tro !== 'quan_tri') {
-            abort(403);
-        }
-
-        $donHang = DB::table('don_hang')
-            ->where('id', $id)
-            ->first();
-
-        abort_if(!$donHang, 404);
-
-        if ($donHang->trang_thai === 'da_huy') {
-            return back()->withErrors([
-                'thanh_toan' => 'Không thể xác nhận thanh toán cho đơn đã hủy.',
-            ]);
-        }
-
-        if ($donHang->trang_thai_thanh_toan === 'da_thanh_toan') {
-            return back()->with('thong_bao', 'Đơn hàng đã được xác nhận thanh toán.');
-        }
-
-        DB::table('don_hang')
-            ->where('id', $id)
-            ->update([
-                'trang_thai_thanh_toan' => 'da_thanh_toan',
-            ]);
-
-        return back()->with('thong_bao', 'Đã xác nhận thanh toán thành công.');
+    
+public function confirmPayment($id)
+{
+    if (!auth()->check() || auth()->user()->vai_tro !== 'quan_tri') {
+        abort(403);
     }
+
+    $donHang = DB::table('don_hang')
+        ->where('id', $id)
+        ->first();
+
+    abort_if(!$donHang, 404);
+
+    if ($donHang->trang_thai === 'da_huy') {
+        return back()->withErrors([
+            'thanh_toan' => 'Không thể xác nhận thanh toán cho đơn đã hủy.',
+        ]);
+    }
+
+    if ($donHang->trang_thai_thanh_toan === 'da_thanh_toan') {
+        return back()->with('thong_bao', 'Đơn hàng đã được xác nhận thanh toán.');
+    }
+
+    DB::table('don_hang')
+        ->where('id', $id)
+        ->update([
+            'trang_thai_thanh_toan' => 'da_thanh_toan',
+        ]);
+
+    $khachHang = User::find($donHang->nguoi_dung_id);
+
+    if ($khachHang) {
+        $khachHang->notify(
+            new PaymentStatusUpdated($id, 'da_thanh_toan')
+        );
+    }
+
+    return back()->with('thong_bao', 'Đã xác nhận thanh toán và gửi thông báo cho khách hàng.');
+}
+
 }

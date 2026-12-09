@@ -50,8 +50,12 @@
     Trạng thái thanh toán:
     @if ($donHang->trang_thai_thanh_toan === 'da_thanh_toan')
         <strong style="color: green;">Đã thanh toán</strong>
+    @elseif ($donHang->trang_thai_thanh_toan === 'cho_xac_nhan')
+        <strong style="color: #b45309;">
+            Đã báo thanh toán - Chờ cửa hàng xác nhận
+        </strong>
     @else
-        <strong style="color: #b45309;">Chờ thanh toán</strong>
+        <strong style="color: #6b7280;">Chờ thanh toán</strong>
     @endif
 </p>
 
@@ -193,6 +197,48 @@
                             </article>
                         @endforeach
                     @endif
+                                    @if (!empty($hopMauTheoDon[$donHang->id]) && count($hopMauTheoDon[$donHang->id]))
+                    <h4>Hộp quà mẫu đã đặt:</h4>
+
+                    @foreach ($hopMauTheoDon[$donHang->id] as $hopMau)
+                        <article class="card">
+                            <h4>{{ $hopMau->ten_hop }}</h4>
+
+                            @if ($hopMau->anh)
+                                <img
+                                    src="{{ asset('storage/' . $hopMau->anh) }}"
+                                    alt="{{ $hopMau->ten_hop }}"
+                                    style="max-width: 150px;"
+                                >
+                            @endif
+
+                            <p>
+                                Giá trọn bộ:
+                                <strong>{{ number_format($hopMau->gia_hop, 0, ',', '.') }} đ</strong>
+                            </p>
+
+                            <p>Số lượng hộp: {{ $hopMau->so_luong }}</p>
+
+                            <h5>Món quà bên trong mỗi hộp:</h5>
+
+                            <ul>
+                                @foreach ($chiTietHopMau[$hopMau->id] ?? [] as $chiTiet)
+                                    <li>
+                                        {{ $chiTiet->ten_qua }}
+                                        - Số lượng: {{ $chiTiet->so_luong }}
+                                    </li>
+                                @endforeach
+                            </ul>
+
+                            <p>
+                                Thành tiền:
+                                <strong>
+                                    {{ number_format($hopMau->gia_hop * $hopMau->so_luong, 0, ',', '.') }} đ
+                                </strong>
+                            </p>
+                        </article>
+                    @endforeach
+                @endif
                 </div>
             @endforeach
         @endif

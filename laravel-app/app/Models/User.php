@@ -16,11 +16,13 @@ class User extends Authenticatable
     public $timestamps = false;
 
     protected $fillable = [
-        'email',
-        'ho_ten',
-        'mat_khau',
-        'vai_tro',
-    ];
+    'email',
+    'ho_ten',
+    'mat_khau',
+    'vai_tro',
+    'so_dien_thoai',
+    'dia_chi',
+];
 
     protected $hidden = [
         'mat_khau',

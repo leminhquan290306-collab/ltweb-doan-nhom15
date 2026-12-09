@@ -50,7 +50,18 @@
                 @endif
             </section>
         @endforeach
+@if ($donHang->trang_thai === 'da_xac_nhan')
+    <form action="{{ route('nhan-vien.don-hang.report-packed', $donHang->id) }}"
+          method="POST"
+          style="margin-bottom: 15px;">
+        @csrf
 
+        <button type="submit" class="btn btn--chinh"
+                onclick="return confirm('Xác nhận đơn hàng này đã được đóng gói xong?')">
+            📦 Đã đóng gói xong
+        </button>
+    </form>
+@endif
         <h3>Tổng tiền: {{ number_format($donHang->tong_tien, 0, ',', '.') }}đ</h3>
 
         <button type="button" class="btn btn--chinh nut-in" onclick="window.print()">

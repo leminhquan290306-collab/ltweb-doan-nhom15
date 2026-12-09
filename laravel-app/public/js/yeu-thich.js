@@ -1,14 +1,18 @@
 /*
  * yeu-thich.js
- * Quản lý danh sách sản phẩm yêu thích bằng localStorage.
+ * Quản lý danh sách sản phẩm yêu thích.
+ * - Đã đăng nhập: lưu theo tài khoản trong database.
+ * - Chưa đăng nhập: lưu bằng localStorage.
  */
 
 const TEN_KHOA_LUU_TRU = 'sanPhamYeuThich';
+const daDangNhap = document.body?.dataset.authenticated === '1';
 
-function layDanhSachYeuThich() {
+let danhSachYeuThich = [];
+
+function layDanhSachTuLocalStorage() {
     try {
-        const duLieu =
-            localStorage.getItem(TEN_KHOA_LUU_TRU);
+        const duLieu = localStorage.getItem(TEN_KHOA_LUU_TRU);
 
         if (!duLieu) {
             return [];
@@ -17,60 +21,133 @@ function layDanhSachYeuThich() {
         const danhSach = JSON.parse(duLieu);
 
         return Array.isArray(danhSach)
-            ? danhSach
+            ? danhSach.map(Number).filter(id => Number.isInteger(id) && id > 0)
             : [];
     } catch (loi) {
-        console.error(loi);
+        console.error('Lỗi đọc danh sách yêu thích:', loi);
         return [];
     }
 }
 
-function luuDanhSachYeuThich(danhSach) {
+function luuDanhSachLocalStorage() {
     localStorage.setItem(
         TEN_KHOA_LUU_TRU,
-        JSON.stringify(danhSach)
+        JSON.stringify(danhSachYeuThich)
     );
 }
 
-function themYeuThich(id) {
-    const danhSach = layDanhSachYeuThich();
+async function khoiTaoYeuThich() {
+    if (!daDangNhap) {
+        danhSachYeuThich = layDanhSachTuLocalStorage();
+        return;
+    }
 
-    if (!danhSach.includes(id)) {
-        danhSach.push(id);
-        luuDanhSachYeuThich(danhSach);
+    try {
+        const phanHoi = await fetch('/api/yeu-thich/cua-toi', {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json'
+            },
+            credentials: 'same-origin'
+        });
+
+        if (!phanHoi.ok) {
+            throw new Error('Không thể tải danh sách yêu thích.');
+        }
+
+        const duLieu = await phanHoi.json();
+
+        danhSachYeuThich = Array.isArray(duLieu.ids)
+            ? duLieu.ids.map(Number).filter(id => Number.isInteger(id) && id > 0)
+            : [];
+    } catch (loi) {
+        console.error('Lỗi tải yêu thích từ tài khoản:', loi);
+        danhSachYeuThich = [];
+    }
+}
+
+async function luuYeuThichLenMayChu() {
+    if (!daDangNhap) {
+        luuDanhSachLocalStorage();
+        return;
+    }
+
+    try {
+        const csrfToken = document
+            .querySelector('meta[name="csrf-token"]')
+            ?.getAttribute('content');
+
+        const phanHoi = await fetch('/api/yeu-thich/cua-toi', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken || ''
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                ids: danhSachYeuThich
+            })
+        });
+
+        if (!phanHoi.ok) {
+            throw new Error('Không thể lưu danh sách yêu thích.');
+        }
+    } catch (loi) {
+        console.error('Lỗi lưu yêu thích:', loi);
+    }
+}
+
+function layDanhSachYeuThich() {
+    return [...danhSachYeuThich];
+}
+
+function luuDanhSachYeuThich(danhSach) {
+    danhSachYeuThich = [...danhSach];
+    void luuYeuThichLenMayChu();
+}
+
+function themYeuThich(id) {
+    id = Number(id);
+
+    if (!danhSachYeuThich.includes(id)) {
+        danhSachYeuThich.push(id);
+        void luuYeuThichLenMayChu();
     }
 
     capNhatSoLuongYeuThich();
 }
 
 function xoaYeuThich(id) {
-    const danhSach =
-        layDanhSachYeuThich().filter(
-            (sanPhamId) => sanPhamId !== id
-        );
+    id = Number(id);
 
-    luuDanhSachYeuThich(danhSach);
+    danhSachYeuThich = danhSachYeuThich.filter(
+        sanPhamId => sanPhamId !== id
+    );
+
+    void luuYeuThichLenMayChu();
 
     capNhatSoLuongYeuThich();
 }
 
 function laYeuThich(id) {
-    return layDanhSachYeuThich().includes(id);
+    return danhSachYeuThich.includes(Number(id));
 }
 
 function capNhatSoLuongYeuThich() {
-    const cacBoDem =
-        document.querySelectorAll(
-            '[data-so-luong-yeu-thich]'
-        );
+    const cacBoDem = document.querySelectorAll(
+        '[data-so-luong-yeu-thich]'
+    );
 
-    const soLuong =
-        layDanhSachYeuThich().length;
+    const soLuong = danhSachYeuThich.length;
 
-    cacBoDem.forEach((boDem) => {
+    cacBoDem.forEach(boDem => {
         boDem.textContent = String(soLuong);
     });
 }
+
+// Chờ tải danh sách từ database xong rồi mới cho các module khác sử dụng.
+await khoiTaoYeuThich();
 
 capNhatSoLuongYeuThich();
 
@@ -79,5 +156,6 @@ export {
     themYeuThich,
     xoaYeuThich,
     laYeuThich,
-    capNhatSoLuongYeuThich
+    capNhatSoLuongYeuThich,
+    luuDanhSachYeuThich
 };

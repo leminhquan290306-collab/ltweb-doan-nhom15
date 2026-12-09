@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Models\GioHangNguoiDung;
+use Illuminate\Support\Facades\Auth;
 
 class ProductController extends Controller
 {
@@ -110,6 +112,52 @@ class ProductController extends Controller
             'sanPhams' => $sanPhams,
         ]);
     }
+    public function layYeuThichCuaToi(Request $request)
+{
+    $gioHang = GioHangNguoiDung::firstOrCreate(
+        ['nguoi_dung_id' => Auth::id()],
+        [
+            'gio_hang' => [],
+            'gio_hang_hop_qua' => [],
+            'gio_hang_hop_mau' => [],
+            'yeu_thich' => [],
+        ]
+    );
+
+    return response()->json([
+        'ids' => $gioHang->yeu_thich ?? [],
+    ]);
+}
+
+public function luuYeuThichCuaToi(Request $request)
+{
+    $validated = $request->validate([
+        'ids' => ['present', 'array'],
+        'ids.*' => ['integer', 'min:1'],
+    ]);
+
+    $ids = array_values(array_unique(
+        array_map('intval', $validated['ids'])
+    ));
+
+    $gioHang = GioHangNguoiDung::firstOrCreate(
+        ['nguoi_dung_id' => Auth::id()],
+        [
+            'gio_hang' => [],
+            'gio_hang_hop_qua' => [],
+            'gio_hang_hop_mau' => [],
+            'yeu_thich' => [],
+        ]
+    );
+
+    $gioHang->yeu_thich = $ids;
+    $gioHang->save();
+
+    return response()->json([
+        'success' => true,
+        'ids' => $ids,
+    ]);
+}
     public function themVaoGio(Request $request)
     {
         $validated = $request->validate([

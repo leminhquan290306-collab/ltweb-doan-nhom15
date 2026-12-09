@@ -21,14 +21,26 @@
 
 <p>
     <strong>Trạng thái thanh toán:</strong>
+
     @if ($donHang->trang_thai_thanh_toan === 'da_thanh_toan')
-        <span style="color: green; font-weight: bold;">Đã thanh toán</span>
+        <span style="color: green; font-weight: bold;">
+            Đã thanh toán
+        </span>
+    @elseif ($donHang->trang_thai_thanh_toan === 'cho_xac_nhan')
+        <span style="color: #b45309; font-weight: bold;">
+            Khách đã báo thanh toán - Chờ kiểm tra BIDV
+        </span>
     @else
-        <span style="color: #b45309; font-weight: bold;">Chờ thanh toán</span>
+        <span style="color: #6b7280; font-weight: bold;">
+            Chờ thanh toán
+        </span>
     @endif
 </p>
 
-@if ($donHang->trang_thai_thanh_toan !== 'da_thanh_toan' && $donHang->trang_thai !== 'da_huy')
+@if (
+    $donHang->trang_thai_thanh_toan === 'cho_xac_nhan'
+    && $donHang->trang_thai !== 'da_huy'
+)
     <form method="POST"
           action="{{ route('admin.orders.confirm-payment', $donHang->id) }}"
           onsubmit="return confirm('Bạn đã kiểm tra tài khoản BIDV và chắc chắn đã nhận được tiền?');">
@@ -98,13 +110,13 @@
             ];
 
             $trangThaiKeTiep = [
-                'moi' => ['da_xac_nhan', 'da_huy'],
-                'da_xac_nhan' => ['dang_dong_goi', 'da_huy'],
-                'dang_dong_goi' => ['dang_giao'],
-                'dang_giao' => ['hoan_thanh'],
-                'hoan_thanh' => [],
-                'da_huy' => [],
-            ];
+    'moi' => ['da_xac_nhan', 'da_huy'],
+    'da_xac_nhan' => ['dang_giao', 'da_huy'],
+    'dang_dong_goi' => ['dang_giao'],
+    'dang_giao' => ['hoan_thanh'],
+    'hoan_thanh' => [],
+    'da_huy' => [],
+];
 
             $cacLuaChon = $trangThaiKeTiep[$donHang->trang_thai] ?? [];
         @endphp
@@ -236,6 +248,64 @@
                     @else
                         <p>Khách không chọn thiệp và lời chúc.</p>
                     @endif
+                </section>
+            @endforeach
+        @endif
+
+        <h3>Chi tiết hộp quà mẫu</h3>
+
+        @if ($danhSachHopMau->isEmpty())
+            <p>Đơn hàng không có hộp quà mẫu.</p>
+        @else
+            @foreach ($danhSachHopMau as $index => $hopMau)
+                <section class="card" style="margin: 15px 0; padding: 15px;">
+                    <h4>Hộp quà mẫu {{ $index + 1 }}: {{ $hopMau->ten_hop }}</h4>
+
+                    @if ($hopMau->anh)
+                        <img src="{{ asset('storage/' . $hopMau->anh) }}"
+                             alt="{{ $hopMau->ten_hop }}"
+                             style="max-width: 150px; height: auto;">
+                    @endif
+
+                    <p>
+                        <strong>Giá trọn bộ:</strong>
+                        {{ number_format($hopMau->gia_hop, 0, ',', '.') }} đ
+                    </p>
+
+                    <p>
+                        <strong>Số lượng đặt:</strong>
+                        {{ $hopMau->so_luong }}
+                    </p>
+
+                    <h5>Món quà bên trong mỗi hộp</h5>
+
+                    @if ($hopMau->chiTietQua->isEmpty())
+                        <p>Chưa có thông tin món quà bên trong.</p>
+                    @else
+                        <div style="overflow-x:auto">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Tên quà</th>
+                                        <th>Số lượng mỗi hộp</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($hopMau->chiTietQua as $qua)
+                                        <tr>
+                                            <td>{{ $qua->ten_qua }}</td>
+                                            <td>{{ $qua->so_luong }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+
+                    <p>
+                        <strong>Thành tiền:</strong>
+                        {{ number_format($hopMau->gia_hop * $hopMau->so_luong, 0, ',', '.') }} đ
+                    </p>
                 </section>
             @endforeach
         @endif

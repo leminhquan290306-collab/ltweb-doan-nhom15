@@ -15,7 +15,7 @@
             <p role="alert">{{ $errors->first() }}</p>
         @endif
 
-        @if (empty($danhSach) && empty($danhSachHopQua))
+        @if (empty($danhSach) && empty($danhSachHopQua) && empty($danhSachHopMau))
             <p>Giỏ hàng hiện đang trống.</p>
             <p>
                 <a class="btn btn--chinh" href="{{ route('products.index') }}">
@@ -105,78 +105,123 @@
                         @foreach ($danhSachHopQua as $item)
                             <article class="card">
                                 <label>
-    <input
-        type="checkbox"
-        name="hop_qua[]"
-        value="{{ $item['maHop'] }}"
-                form="form-chon-thanh-toan">
-    Chọn thanh toán hộp quà này
-</label>
-                                <h3 class="card__title">{{ $item['hop']->ten }}</h3>
+                                    <input
+                                        type="checkbox"
+                                        name="hop_qua[]"
+                                        value="{{ $item['maHop'] }}"
+                                        form="form-chon-thanh-toan">
+                                    Chọn thanh toán hộp quà này
+                                </label>
+
+                                <h3 class="card__title">
+                                    {{ $item['hop']->ten }}
+                                </h3>
 
                                 <p>
-                                    Giá hộp:
-                                    <strong>{{ number_format($item['thanhTienHop'], 0, ',', '.') }} đ</strong>
+                                    Hộp:
+                                    {{ number_format($item['thanhTienHop'], 0, ',', '.') }} đ
                                 </p>
 
-                                <hr>
-
-                                <h4>Món quà bên trong</h4>
-                                <p>{{ $item['qua']->ten }}</p>
                                 <p>
-                                    Số lượng: {{ $item['soLuongQua'] }}
+                                    Món quà: {{ $item['qua']->ten }}
                                 </p>
+
                                 <p>
-                                    Thành tiền:
-                                    <strong>{{ number_format($item['thanhTienQua'], 0, ',', '.') }} đ</strong>
+                                    Số lượng quà: {{ $item['soLuongQua'] }}
                                 </p>
 
-                                <hr>
+                                <p>
+                                    Giá quà:
+                                    {{ number_format($item['thanhTienQua'], 0, ',', '.') }} đ
+                                </p>
 
-                                <h4>Thiệp chúc mừng</h4>
                                 @if ($item['coThiep'])
-                                    <p>Có sử dụng thiệp</p>
-                                    @if ($item['tenThiep'])
-                                        <p>Mẫu thiệp: {{ $item['tenThiep'] }}</p>
-                                    @endif
+                                    <p>Thiệp: {{ $item['tenThiep'] }}</p>
                                     <p>
                                         Phí thiệp:
-                                        <strong>{{ number_format($item['giaThiep'], 0, ',', '.') }} đ</strong>
+                                        {{ number_format($item['giaThiep'], 0, ',', '.') }} đ
                                     </p>
-                                @else
-                                    <p>Không sử dụng thiệp</p>
-                                @endif
-
-                                <h4>Lời chúc</h4>
-                                @if ($item['cachVietLoiChuc'] === 'tu_viet')
-                                    <p>Khách hàng tự viết</p>
-                                @elseif ($item['cachVietLoiChuc'] === 'cua_hang_viet')
-                                    <p>Nhờ cửa hàng viết giúp</p>
-                                @else
-                                    <p>Không có lời chúc</p>
                                 @endif
 
                                 @if ($item['loiChuc'])
-                                    <p>{{ $item['loiChuc'] }}</p>
+                                    <p>Lời chúc: {{ $item['loiChuc'] }}</p>
                                 @endif
 
-                                <hr>
+                                <p>
+                                    Thành tiền:
+                                    <strong>
+                                        {{ number_format($item['thanhTien'], 0, ',', '.') }} đ
+                                    </strong>
+                                </p>
+                            </article>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
+
+                        @if (!empty($danhSachHopMau))
+                <section>
+                    <h3>Hộp quà mẫu</h3>
+
+                    <div class="luoi-san-pham">
+                        @foreach ($danhSachHopMau as $item)
+                            <article class="card">
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        name="hop_mau[]"
+                                        value="{{ $item['hopMau']->id }}"
+                                        form="form-chon-thanh-toan">
+                                    Chọn thanh toán hộp quà mẫu này
+                                </label>
+
+                                @if ($item['hopMau']->anh)
+                                    <figure>
+                                        <img
+                                            src="{{ asset('storage/' . $item['hopMau']->anh) }}"
+                                            alt="{{ $item['hopMau']->ten }}"
+                                            class="anh-responsive">
+                                    </figure>
+                                @endif
+
+                                <h3 class="card__title">
+                                    {{ $item['hopMau']->ten }}
+                                </h3>
 
                                 <p>
-                                    Tổng tiền hộp quà:
-                                    <strong>{{ number_format($item['thanhTien'], 0, ',', '.') }} đ</strong>
+                                    Giá trọn bộ:
+                                    <strong>
+                                        {{ number_format($item['hopMau']->gia, 0, ',', '.') }} đ
+                                    </strong>
                                 </p>
 
-                                <form method="POST" action="{{ route('cart.remove-gift-box') }}">
+                                <p>Số lượng: {{ $item['soLuong'] }}</p>
+
+                                <p>
+                                    Thành tiền:
+                                    <strong>
+                                        {{ number_format($item['thanhTien'], 0, ',', '.') }} đ
+                                    </strong>
+                                </p>
+
+                                <h4>Thành phần bên trong</h4>
+
+                                @foreach ($item['hopMau']->sanPhams as $sanPham)
+                                    <p>
+                                        {{ $sanPham->ten }}
+                                        — {{ $sanPham->pivot->so_luong }} món/hộp
+                                    </p>
+                                @endforeach
+
+                                <form method="POST" action="{{ route('cart.remove-gift-template') }}">
                                     @csrf
-                                    <input type="hidden" name="ma_hop" value="{{ $item['maHop'] }}">
-                                    <button type="submit">Xóa hộp quà này</button>
+                                    <input
+                                        type="hidden"
+                                        name="id"
+                                        value="{{ $item['hopMau']->id }}">
+                                    <button type="submit">Xóa hộp quà mẫu</button>
                                 </form>
-                                <a
-    href="{{ route('gift-box.edit', ['maHop' => $item['maHop']]) }}"
-    class="btn btn--chinh">
-    ✏️ Sửa hộp quà này
-</a>
                             </article>
                         @endforeach
                     </div>
@@ -199,6 +244,12 @@
                         {{ number_format($tongTienHopQua, 0, ',', '.') }} đ
                     </p>
                 @endif
+                @if ($tongTienHopMau > 0)
+    <p>
+        Hộp quà mẫu:
+        {{ number_format($tongTienHopMau, 0, ',', '.') }} đ
+    </p>
+@endif
 
                 <p>
                     Thành tiền:

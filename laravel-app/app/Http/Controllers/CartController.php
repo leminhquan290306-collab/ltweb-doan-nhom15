@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\HopMau;
 use Illuminate\Support\Facades\DB;
 
 class CartController extends Controller
@@ -19,6 +20,35 @@ class CartController extends Controller
         $gioHangHopQua = $request->session()->get('gio_hang_hop_qua', []);
         $danhSachHopQua = [];
         $tongTienHopQua = 0;
+        // Giỏ hàng hộp quà mẫu
+$gioHangHopMau = $request->session()->get('gio_hang_hop_mau', []);
+$danhSachHopMau = [];
+$tongTienHopMau = 0;
+
+$hopMaus = HopMau::with('sanPhams')
+    ->whereIn('id', array_map('intval', array_keys($gioHangHopMau)))
+    ->get()
+    ->keyBy('id');
+
+foreach ($gioHangHopMau as $id => $soLuong) {
+    $hopMau = $hopMaus->get((int) $id);
+
+    if (!$hopMau) {
+        continue;
+    }
+
+    $soLuong = (int) $soLuong;
+    $thanhTien = (float) $hopMau->gia * $soLuong;
+
+    $danhSachHopMau[] = [
+        'hopMau' => $hopMau,
+        'soLuong' => $soLuong,
+        'thanhTien' => $thanhTien,
+    ];
+
+    $tongTienHopMau += $thanhTien;
+    $tongSoLuong += $soLuong;
+}
 
         // Lấy danh sách ID sản phẩm cần truy vấn
         $ids = [];
@@ -102,16 +132,18 @@ class CartController extends Controller
         }
 
         // Tổng tiền toàn bộ giỏ hàng
-        $tongTien = $tongTienThuong + $tongTienHopQua;
+        $tongTien = $tongTienThuong + $tongTienHopQua + $tongTienHopMau;
 
         return view('products.cart', compact(
-            'danhSach',
-            'danhSachHopQua',
-            'tongTien',
-            'tongTienThuong',
-            'tongTienHopQua',
-            'tongSoLuong'
-        ));
+    'danhSach',
+    'danhSachHopQua',
+    'danhSachHopMau',
+    'tongTien',
+    'tongTienThuong',
+    'tongTienHopQua',
+    'tongTienHopMau',
+    'tongSoLuong'
+));
     }
 
     public function capNhat(Request $request)
@@ -161,64 +193,97 @@ class CartController extends Controller
             ->with('thong_bao', 'Đã xóa sản phẩm khỏi giỏ hàng.');
     }
 
-    public function xoaHopQua(Request $request)
-    {
-        $validated = $request->validate([
-            'ma_hop' => ['required', 'string', 'max:100'],
-        ]);
+    public function xoaHopMau(Request $request)
+{
+    $validated = $request->validate([
+        'id' => ['required', 'integer', 'min:1'],
+    ]);
 
-        $gioHangHopQua = $request->session()->get('gio_hang_hop_qua', []);
-        unset($gioHangHopQua[$validated['ma_hop']]);
+    $gioHangHopMau = $request->session()->get('gio_hang_hop_mau', []);
 
-        $request->session()->put('gio_hang_hop_qua', $gioHangHopQua);
+    unset($gioHangHopMau[$validated['id']]);
 
-        return redirect()->route('cart.index')
-            ->with('thong_bao', 'Đã xóa hộp quà khỏi giỏ hàng.');
-    }
+    $request->session()->put('gio_hang_hop_mau', $gioHangHopMau);
+
+    return redirect()->route('cart.index')
+        ->with('thong_bao', 'Đã xóa hộp quà mẫu khỏi giỏ hàng.');
+}
 
     public function chonThanhToan(Request $request)
-    {
-        $validated = $request->validate([
-            'san_pham' => ['nullable', 'array'],
-            'san_pham.*' => ['integer', 'min:1'],
-            'hop_qua' => ['nullable', 'array'],
-            'hop_qua.*' => ['string', 'max:100'],
-        ]);
+{
+    $validated = $request->validate([
+        'san_pham' => ['nullable', 'array'],
+        'san_pham.*' => ['integer', 'min:1'],
 
-        $gioHang = $request->session()->get('gio_hang', []);
-        $gioHangHopQua = $request->session()->get('gio_hang_hop_qua', []);
+        'hop_qua' => ['nullable', 'array'],
+        'hop_qua.*' => ['string', 'max:100'],
 
-        $sanPhamChon = array_unique(array_map(
-            'strval',
-            $validated['san_pham'] ?? []
-        ));
+        'hop_mau' => ['nullable', 'array'],
+        'hop_mau.*' => ['integer', 'min:1'],
+    ]);
 
-        $hopQuaChon = array_unique(
-            $validated['hop_qua'] ?? []
-        );
+    $gioHang = $request->session()->get('gio_hang', []);
+    $gioHangHopQua = $request->session()->get('gio_hang_hop_qua', []);
+    $gioHangHopMau = $request->session()->get('gio_hang_hop_mau', []);
 
-        $sanPhamChon = array_values(array_filter(
-            $sanPhamChon,
-            fn ($id) => array_key_exists($id, $gioHang)
-        ));
+    $sanPhamChon = array_unique(array_map(
+        'strval',
+        $validated['san_pham'] ?? []
+    ));
 
-        $hopQuaChon = array_values(array_filter(
-            $hopQuaChon,
-            fn ($maHop) => array_key_exists($maHop, $gioHangHopQua)
-        ));
+    $hopQuaChon = array_unique(
+        $validated['hop_qua'] ?? []
+    );
 
-        if (empty($sanPhamChon) && empty($hopQuaChon)) {
-            return redirect()->route('cart.index')
-                ->withErrors([
-                    'gio_hang' => 'Vui lòng chọn ít nhất một món muốn thanh toán.',
-                ]);
-        }
+    $hopMauChon = array_unique(array_map(
+        'strval',
+        $validated['hop_mau'] ?? []
+    ));
 
-        $request->session()->put('gio_hang_thanh_toan', [
-            'san_pham' => $sanPhamChon,
-            'hop_qua' => $hopQuaChon,
-        ]);
+    $sanPhamChon = array_values(array_filter(
+        $sanPhamChon,
+        fn ($id) => array_key_exists($id, $gioHang)
+    ));
 
-        return redirect()->route('orders.checkout');
+    $hopQuaChon = array_values(array_filter(
+        $hopQuaChon,
+        fn ($maHop) => array_key_exists($maHop, $gioHangHopQua)
+    ));
+
+    $hopMauChon = array_values(array_filter(
+        $hopMauChon,
+        fn ($id) => array_key_exists($id, $gioHangHopMau)
+    ));
+
+    if (
+        empty($sanPhamChon)
+        && empty($hopQuaChon)
+        && empty($hopMauChon)
+    ) {
+        return redirect()->route('cart.index')
+            ->withErrors([
+                'gio_hang' => 'Vui lòng chọn ít nhất một món muốn thanh toán.',
+            ]);
     }
+
+    $request->session()->put('gio_hang_thanh_toan', [
+        'san_pham' => $sanPhamChon,
+        'hop_qua' => $hopQuaChon,
+        'hop_mau' => $hopMauChon,
+    ]);
+
+    return redirect()->route('orders.checkout');
+}
+    public function xoaTatCa(Request $request)
+    {
+        $request->session()->forget([
+            'gio_hang',
+            'gio_hang_hop_qua',
+            'gio_hang_hop_mau',
+            'gio_hang_thanh_toan',
+        ]);
+
+        return redirect()->route('cart.index')
+            ->with('thong_bao', 'Đã xóa toàn bộ giỏ hàng.');
+    }   
 }

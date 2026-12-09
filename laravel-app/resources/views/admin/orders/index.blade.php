@@ -19,6 +19,7 @@
                             <th>Email</th>
                             <th>Tổng tiền</th>
                             <th>Trạng thái</th>
+                            <th>Thanh toán</th>
                             <th>Ngày đặt</th>
                             <th>Thao tác</th>
                         </tr>
@@ -43,6 +44,15 @@
                                     @endphp
                                     {{ $nhanTrangThai[$donHang->trang_thai] ?? $donHang->trang_thai }}
                                 </td>
+                                <td>
+    @if ($donHang->trang_thai_thanh_toan === 'da_thanh_toan')
+        <strong style="color: green;">Đã thanh toán</strong>
+    @elseif ($donHang->trang_thai_thanh_toan === 'cho_xac_nhan')
+        <strong style="color: #b45309;">Khách đã báo thanh toán</strong>
+    @else
+        <strong style="color: #6b7280;">Chờ thanh toán</strong>
+    @endif
+</td>
                                 <td>{{ $donHang->ngay_tao }}</td>
                                 <td>
                                     <a href="{{ route('admin.orders.show', $donHang->id) }}">
@@ -55,7 +65,7 @@
                 </table>
             </div>
 
-            {{ $danhSachDonHang->links() }}
+            {{ $danhSachDonHang->onEachSide(2)->links('admin.orders.partials.pagination') }}
         @endif
     </section>
 </main>

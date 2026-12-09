@@ -80,6 +80,47 @@
             @endforeach
         @endif
 
+
+        @if (!empty($danhSachHopMau))
+            <h3>Hộp quà mẫu đã chọn:</h3>
+
+            @foreach ($danhSachHopMau as $index => $item)
+                <article class="card">
+                    <h4>Hộp quà mẫu {{ $index + 1 }}: {{ $item['hopMau']->ten }}</h4>
+
+                    @if ($item['hopMau']->anh)
+                        <img
+                            src="{{ asset('storage/' . $item['hopMau']->anh) }}"
+                            alt="{{ $item['hopMau']->ten }}"
+                            style="max-width: 150px;"
+                        >
+                    @endif
+
+                    <p>
+                        Giá trọn bộ:
+                        <strong>{{ number_format($item['hopMau']->gia, 0, ',', '.') }} đ</strong>
+                    </p>
+
+                    <p>Số lượng hộp: {{ $item['soLuong'] }}</p>
+
+                    <h4>Món quà bên trong</h4>
+                    <ul>
+                        @foreach ($item['hopMau']->sanPhams as $sanPham)
+                            <li>
+                                {{ $sanPham->ten }}
+                                – Số lượng: {{ $sanPham->pivot->so_luong }}
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    <p>
+                        Thành tiền:
+                        <strong>{{ number_format($item['thanhTien'], 0, ',', '.') }} đ</strong>
+                    </p>
+                </article>
+            @endforeach
+        @endif
+
         <section class="card">
             <h3>Tổng thanh toán</h3>
 
@@ -94,6 +135,12 @@
                 <p>
                     Hộp quà đã thiết kế:
                     {{ number_format($tongTienHopQua, 0, ',', '.') }} đ
+                </p>
+            @endif
+                        @if ($tongTienHopMau > 0)
+                <p>
+                    Hộp quà mẫu:
+                    {{ number_format($tongTienHopMau, 0, ',', '.') }} đ
                 </p>
             @endif
 
@@ -130,7 +177,7 @@
                 type="tel"
                 id="so_dien_thoai"
                 name="so_dien_thoai"
-                value="{{ old('so_dien_thoai') }}"
+                value="{{ old('so_dien_thoai', $nguoiDung->so_dien_thoai) }}"
                 maxlength="20"
                 required
             >
@@ -143,7 +190,7 @@
                 name="dia_chi_giao_hang"
                 rows="3"
                 required
-            >{{ old('dia_chi_giao_hang') }}</textarea>
+            >{{ old('dia_chi_giao_hang', $nguoiDung->dia_chi) }}</textarea>
         </div>
                 <div>
             <label for="ngay_giao_hang">Ngày giao hàng dự kiến</label>

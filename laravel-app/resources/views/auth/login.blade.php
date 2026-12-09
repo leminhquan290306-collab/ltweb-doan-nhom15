@@ -129,8 +129,16 @@
             >
         </div>
 
-        <button type="submit">Đăng nhập</button>
+                <button type="submit">Đăng nhập</button>
     </form>
+
+    <p style="text-align: center; margin-top: 22px; color: #666;">
+        Chưa có tài khoản?
+        <a href="{{ route('register') }}"
+           style="color: #5271ff; font-weight: bold; text-decoration: none;">
+            Đăng ký ngay
+        </a>
+    </p>
 </div>
 
 </body>

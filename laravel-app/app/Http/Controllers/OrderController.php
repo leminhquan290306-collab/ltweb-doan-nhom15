@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\HopMau;
+use App\Notifications\PaymentStatusUpdated;
+use App\Models\User;    
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -18,8 +21,11 @@ class OrderController extends Controller
             ->get();
 
         $chiTietTheoDon = [];
-        $hopQuaTheoDon = [];
-        $chiTietHopQua = [];
+$hopQuaTheoDon = [];
+$chiTietHopQua = [];
+
+$hopMauTheoDon = [];
+$chiTietHopMau = [];
 
         foreach ($danhSachDonHang as $donHang) {
             $chiTietTheoDon[$donHang->id] = DB::table('chi_tiet_don as ct')
@@ -37,17 +43,29 @@ class OrderController extends Controller
                     ->where('don_hang_hop_qua_id', $hopQua->id)
                     ->get();
             }
+            // Lấy hộp quà mẫu trong đơn hàng
+$hopMauTheoDon[$donHang->id] = DB::table('don_hang_hop_mau')
+    ->where('don_hang_id', $donHang->id)
+    ->get();
+
+foreach ($hopMauTheoDon[$donHang->id] as $hopMau) {
+    $chiTietHopMau[$hopMau->id] = DB::table('chi_tiet_don_hop_mau')
+        ->where('don_hang_hop_mau_id', $hopMau->id)
+        ->get();
+}   
         }
 
         $thanhCongId = $request->query('thanh-cong');
 
         return view('orders.index', compact(
-            'danhSachDonHang',
-            'chiTietTheoDon',
-            'hopQuaTheoDon',
-            'chiTietHopQua',
-            'thanhCongId'
-        ));
+    'danhSachDonHang',
+    'chiTietTheoDon',
+    'hopQuaTheoDon',
+    'chiTietHopQua',
+    'hopMauTheoDon',
+    'chiTietHopMau',
+    'thanhCongId'
+));
     }
 
 public function payment($id)
@@ -63,10 +81,52 @@ public function payment($id)
 
     return view('orders.payment', compact('donHang'));
 }
+public function baoDaThanhToan($id)
+{
+    $donHang = DB::table('don_hang')
+        ->where('id', $id)
+        ->where('nguoi_dung_id', Auth::id())
+        ->first();
+
+    abort_if(!$donHang, 404);
+
+    if ($donHang->trang_thai === 'da_huy') {
+        return back()->withErrors([
+            'thanh_toan' => 'Đơn hàng đã hủy, không thể báo thanh toán.',
+        ]);
+    }
+
+    if ($donHang->trang_thai_thanh_toan === 'da_thanh_toan') {
+        return back()->with('thong_bao', 'Đơn hàng đã được xác nhận thanh toán.');
+    }
+
+    if ($donHang->trang_thai_thanh_toan === 'cho_xac_nhan') {
+        return back()->with('thong_bao', 'Bạn đã báo thanh toán. Vui lòng chờ cửa hàng kiểm tra.');
+    }
+
+    DB::table('don_hang')
+        ->where('id', $id)
+        ->update([
+            'trang_thai_thanh_toan' => 'cho_xac_nhan',
+        ]);
+
+    $admins = User::where('vai_tro', 'quan_tri')->get();
+
+    foreach ($admins as $admin) {
+        $admin->notify(
+            new PaymentStatusUpdated($id, 'cho_xac_nhan')
+        );
+    }
+
+    return redirect()->route('orders.payment', $id)
+        ->with('thong_bao', 'Đã gửi thông báo thanh toán. Cửa hàng sẽ kiểm tra giao dịch BIDV.');
+}
+
 public function checkout(Request $request)
 {
     $gioHangGoc = $request->session()->get('gio_hang', []);
     $gioHangHopQuaGoc = $request->session()->get('gio_hang_hop_qua', []);
+    $gioHangHopMauGoc = $request->session()->get('gio_hang_hop_mau', []);
 
     $luaChon = $request->session()->get('gio_hang_thanh_toan', []);
 
@@ -77,6 +137,7 @@ public function checkout(Request $request)
 
     $idsSanPham = array_map('strval', $luaChon['san_pham'] ?? []);
     $maHopQua = $luaChon['hop_qua'] ?? [];
+    $idsHopMau = array_map('strval', $luaChon['hop_mau'] ?? []);
 
     $gioHang = array_intersect_key(
         $gioHangGoc,
@@ -88,96 +149,136 @@ public function checkout(Request $request)
         array_flip($maHopQua)
     );
 
-    if (empty($gioHang) && empty($gioHangHopQua)) {
+    $gioHangHopMau = array_intersect_key(
+        $gioHangHopMauGoc,
+        array_flip($idsHopMau)
+    );
+
+    if (empty($gioHang) && empty($gioHangHopQua) && empty($gioHangHopMau)) {
         $request->session()->forget('gio_hang_thanh_toan');
 
         return redirect()->route('cart.index')
             ->withErrors(['gio_hang' => 'Các món đã chọn không còn trong giỏ hàng.']);
     }
 
-        $ids = array_map('intval', array_keys($gioHang));
+    $ids = array_map('intval', array_keys($gioHang));
 
-        foreach ($gioHangHopQua as $hopQua) {
-            $ids[] = (int) ($hopQua['san_pham_hop_id'] ?? 0);
-            $ids[] = (int) ($hopQua['san_pham_qua_id'] ?? 0);
-        }
-
-        $sanPhams = DB::table('san_pham')
-            ->whereIn('id', array_filter(array_unique($ids)))
-            ->get()
-            ->keyBy('id');
-
-        $danhSach = [];
-        $danhSachHopQua = [];
-        $tongTienThuong = 0;
-        $tongTienHopQua = 0;
-
-        foreach ($gioHang as $id => $soLuong) {
-            $sanPham = $sanPhams->get((int) $id);
-
-            if (!$sanPham || (int) $soLuong < 1) {
-                return redirect()->route('cart.index')
-                    ->withErrors(['gio_hang' => 'Có sản phẩm không hợp lệ trong giỏ hàng.']);
-            }
-
-            $thanhTien = (int) $sanPham->gia * (int) $soLuong;
-
-            $danhSach[] = [
-                'sanPham' => $sanPham,
-                'soLuong' => (int) $soLuong,
-                'thanhTien' => $thanhTien,
-            ];
-
-            $tongTienThuong += $thanhTien;
-        }
-
-        foreach ($gioHangHopQua as $maHop => $hopQua) {
-            $hop = $sanPhams->get((int) ($hopQua['san_pham_hop_id'] ?? 0));
-            $qua = $sanPhams->get((int) ($hopQua['san_pham_qua_id'] ?? 0));
-            $soLuongQua = (int) ($hopQua['so_luong'] ?? 0);
-
-            if (!$hop || !$qua || $soLuongQua < 1
-                || !str_starts_with($hop->ten, 'Hộp quà')
-                || str_starts_with($qua->ten, 'Hộp quà')) {
-                return redirect()->route('cart.index')
-                    ->withErrors(['gio_hang' => 'Thông tin một hộp quà không hợp lệ.']);
-            }
-
-            $thanhTienQua = (int) $qua->gia * $soLuongQua;
-            $thanhTienHop = (int) $hop->gia;
-            $giaThiep = !empty($hopQua['co_thiep'])
-                ? max(0, (int) ($hopQua['gia_thiep'] ?? 0))
-                : 0;
-            $thanhTien = $thanhTienQua + $thanhTienHop + $giaThiep;
-
-            $danhSachHopQua[] = [
-                'maHop' => $maHop,
-                'hop' => $hop,
-                'qua' => $qua,
-                'soLuongQua' => $soLuongQua,
-                'thanhTienQua' => $thanhTienQua,
-                'thanhTienHop' => $thanhTienHop,
-                'giaThiep' => $giaThiep,
-                'thanhTien' => $thanhTien,
-                'coThiep' => (bool) ($hopQua['co_thiep'] ?? false),
-                'tenThiep' => $hopQua['ten_thiep'] ?? null,
-                'cachVietLoiChuc' => $hopQua['cach_viet_loi_chuc'] ?? null,
-                'loiChuc' => $hopQua['loi_chuc'] ?? null,
-            ];
-
-            $tongTienHopQua += $thanhTien;
-        }
-
-        $tongTien = $tongTienThuong + $tongTienHopQua;
-
-        return view('orders.checkout', compact(
-            'danhSach',
-            'danhSachHopQua',
-            'tongTienThuong',
-            'tongTienHopQua',
-            'tongTien'
-        ));
+    foreach ($gioHangHopQua as $hopQua) {
+        $ids[] = (int) ($hopQua['san_pham_hop_id'] ?? 0);
+        $ids[] = (int) ($hopQua['san_pham_qua_id'] ?? 0);
     }
+
+    $sanPhams = DB::table('san_pham')
+        ->whereIn('id', array_filter(array_unique($ids)))
+        ->get()
+        ->keyBy('id');
+
+    $danhSach = [];
+    $danhSachHopQua = [];
+    $danhSachHopMau = [];
+
+    $tongTienThuong = 0;
+    $tongTienHopQua = 0;
+    $tongTienHopMau = 0;
+
+    foreach ($gioHang as $id => $soLuong) {
+        $sanPham = $sanPhams->get((int) $id);
+
+        if (!$sanPham || (int) $soLuong < 1) {
+            return redirect()->route('cart.index')
+                ->withErrors(['gio_hang' => 'Có sản phẩm không hợp lệ trong giỏ hàng.']);
+        }
+
+        $thanhTien = (int) $sanPham->gia * (int) $soLuong;
+
+        $danhSach[] = [
+            'sanPham' => $sanPham,
+            'soLuong' => (int) $soLuong,
+            'thanhTien' => $thanhTien,
+        ];
+
+        $tongTienThuong += $thanhTien;
+    }
+
+    foreach ($gioHangHopQua as $maHop => $hopQua) {
+        $hop = $sanPhams->get((int) ($hopQua['san_pham_hop_id'] ?? 0));
+        $qua = $sanPhams->get((int) ($hopQua['san_pham_qua_id'] ?? 0));
+        $soLuongQua = (int) ($hopQua['so_luong'] ?? 0);
+
+        if (!$hop || !$qua || $soLuongQua < 1
+            || !str_starts_with($hop->ten, 'Hộp quà')
+            || str_starts_with($qua->ten, 'Hộp quà')) {
+            return redirect()->route('cart.index')
+                ->withErrors(['gio_hang' => 'Thông tin một hộp quà không hợp lệ.']);
+        }
+
+        $thanhTienQua = (int) $qua->gia * $soLuongQua;
+        $thanhTienHop = (int) $hop->gia;
+        $giaThiep = !empty($hopQua['co_thiep'])
+            ? max(0, (int) ($hopQua['gia_thiep'] ?? 0))
+            : 0;
+        $thanhTien = $thanhTienQua + $thanhTienHop + $giaThiep;
+
+        $danhSachHopQua[] = [
+            'maHop' => $maHop,
+            'hop' => $hop,
+            'qua' => $qua,
+            'soLuongQua' => $soLuongQua,
+            'thanhTienQua' => $thanhTienQua,
+            'thanhTienHop' => $thanhTienHop,
+            'giaThiep' => $giaThiep,
+            'thanhTien' => $thanhTien,
+            'coThiep' => (bool) ($hopQua['co_thiep'] ?? false),
+            'tenThiep' => $hopQua['ten_thiep'] ?? null,
+            'cachVietLoiChuc' => $hopQua['cach_viet_loi_chuc'] ?? null,
+            'loiChuc' => $hopQua['loi_chuc'] ?? null,
+        ];
+
+        $tongTienHopQua += $thanhTien;
+    }
+
+    // Lấy thông tin các hộp quà mẫu được chọn
+    $hopMaus = HopMau::with('sanPhams')
+        ->where('trang_thai', true)
+        ->whereIn('id', array_map('intval', array_keys($gioHangHopMau)))
+        ->get()
+        ->keyBy('id');
+
+    foreach ($gioHangHopMau as $id => $soLuong) {
+        $hopMau = $hopMaus->get((int) $id);
+        $soLuong = (int) $soLuong;
+
+        if (!$hopMau || $soLuong < 1 || $hopMau->sanPhams->isEmpty()) {
+            return redirect()->route('cart.index')
+                ->withErrors(['gio_hang' => 'Có hộp quà mẫu không hợp lệ hoặc đã ngừng bán.']);
+        }
+
+        $danhSachHopMau[] = [
+            'hopMau' => $hopMau,
+            'soLuong' => $soLuong,
+            'thanhTien' => (float) $hopMau->gia * $soLuong,
+        ];
+
+        // Chỉ tính giá trọn bộ, không cộng giá từng món bên trong
+        $tongTienHopMau += (float) $hopMau->gia * $soLuong;
+    }
+
+    $tongTien = $tongTienThuong + $tongTienHopQua + $tongTienHopMau;
+
+    $nguoiDung = Auth::user();
+
+return view('orders.checkout', compact(
+    'danhSach',
+    'danhSachHopQua',
+    'danhSachHopMau',
+    'tongTienThuong',
+    'tongTienHopQua',
+    'tongTienHopMau',
+    'tongTien',
+    'nguoiDung'
+));
+}
+
 
 public function store(Request $request)
 {
@@ -204,6 +305,7 @@ public function store(Request $request)
 
     $gioHangGoc = $request->session()->get('gio_hang', []);
     $gioHangHopQuaGoc = $request->session()->get('gio_hang_hop_qua', []);
+    $gioHangHopMauGoc = $request->session()->get('gio_hang_hop_mau', []);
 
     $luaChon = $request->session()->get('gio_hang_thanh_toan', []);
 
@@ -214,6 +316,7 @@ public function store(Request $request)
 
     $idsSanPham = array_map('strval', $luaChon['san_pham'] ?? []);
     $maHopQua = $luaChon['hop_qua'] ?? [];
+    $idsHopMau = array_map('strval', $luaChon['hop_mau'] ?? []);
 
     $gioHang = array_intersect_key(
         $gioHangGoc,
@@ -224,15 +327,19 @@ public function store(Request $request)
         $gioHangHopQuaGoc,
         array_flip($maHopQua)
     );
+    $gioHangHopMau = array_intersect_key(
+    $gioHangHopMauGoc,
+    array_flip($idsHopMau)
+);
 
-    if (empty($gioHang) && empty($gioHangHopQua)) {
+   if (empty($gioHang) && empty($gioHangHopQua) && empty($gioHangHopMau)) {
         $request->session()->forget('gio_hang_thanh_toan');
 
         return redirect()->route('cart.index')
             ->withErrors(['gio_hang' => 'Các món đã chọn không còn trong giỏ hàng.']);
     }
         try {
-            $donHangId = DB::transaction(function () use ($gioHang, $gioHangHopQua, $validated) {
+            $donHangId = DB::transaction(function () use ($gioHang, $gioHangHopQua, $gioHangHopMau, $validated) {
                 // Gộp số lượng cần kiểm tra tồn kho của từng sản phẩm
                 $soLuongCan = [];
 
@@ -259,6 +366,34 @@ public function store(Request $request)
                     $soLuongCan[$idHop] = ($soLuongCan[$idHop] ?? 0) + 1;
                     $soLuongCan[$idQua] = ($soLuongCan[$idQua] ?? 0) + $soLuongQua;
                 }
+                // Tính số lượng quà cần xuất kho cho hộp quà mẫu
+$hopMaus = HopMau::with('sanPhams')
+    ->where('trang_thai', true)
+    ->whereIn('id', array_map('intval', array_keys($gioHangHopMau)))
+    ->lockForUpdate()
+    ->get()
+    ->keyBy('id');
+
+foreach ($gioHangHopMau as $idHopMau => $soLuongHop) {
+    $idHopMau = (int) $idHopMau;
+    $soLuongHop = (int) $soLuongHop;
+
+    $hopMau = $hopMaus->get($idHopMau);
+
+    if (!$hopMau || $soLuongHop < 1 || $hopMau->sanPhams->isEmpty()) {
+        throw new \RuntimeException('Hộp quà mẫu không hợp lệ hoặc không còn hoạt động.');
+    }
+
+    foreach ($hopMau->sanPhams as $sanPham) {
+        if (str_starts_with($sanPham->ten, 'Hộp quà')) {
+            throw new \RuntimeException('Hộp quà mẫu chỉ được chứa các món quà hợp lệ.');
+        }
+
+        $soLuongQuaCan = (int) $sanPham->pivot->so_luong * $soLuongHop;
+
+        $soLuongCan[$sanPham->id] = ($soLuongCan[$sanPham->id] ?? 0) + $soLuongQuaCan;
+    }
+}
 
                 $sanPhams = DB::table('san_pham')
                     ->whereIn('id', array_keys($soLuongCan))
@@ -305,6 +440,12 @@ public function store(Request $request)
                         + ((int) $qua->gia * $soLuongQua)
                         + $giaThiep;
                 }
+                // Cộng giá trọn bộ hộp quà mẫu
+foreach ($gioHangHopMau as $idHopMau => $soLuongHop) {
+    $hopMau = $hopMaus->get((int) $idHopMau);
+
+    $tongTien += (float) $hopMau->gia * (int) $soLuongHop;
+}
 
 
 $donHangId = DB::table('don_hang')->insertGetId([
@@ -364,7 +505,33 @@ $donHangId = DB::table('don_hang')->insertGetId([
                         'updated_at' => now(),
                     ]);
                 }
+                // Lưu hộp quà mẫu và danh sách quà bên trong
+                foreach ($gioHangHopMau as $idHopMau => $soLuongHop) {
+                    $hopMau = $hopMaus->get((int) $idHopMau);
 
+                    $donHangHopMauId = DB::table('don_hang_hop_mau')->insertGetId([
+                        'don_hang_id' => $donHangId,
+                        'hop_mau_id' => $hopMau->id,
+                        'ten_hop' => $hopMau->ten,
+                        'gia_hop' => $hopMau->gia,
+                        'so_luong' => (int) $soLuongHop,
+                        'anh' => $hopMau->anh,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    foreach ($hopMau->sanPhams as $sanPham) {
+                        DB::table('chi_tiet_don_hop_mau')->insert([
+                            'don_hang_hop_mau_id' => $donHangHopMauId,
+                            'san_pham_id' => $sanPham->id,
+                            'ten_qua' => $sanPham->ten,
+                            'so_luong' => (int) $sanPham->pivot->so_luong,
+                            'anh' => $sanPham->anh,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
+                }
                 // Trừ tồn kho một lần cho từng sản phẩm
                 foreach ($soLuongCan as $id => $soLuong) {
                     DB::table('san_pham')
@@ -392,6 +559,14 @@ foreach (array_keys($gioHangHopQua) as $maHop) {
 }
 
 $request->session()->put('gio_hang_hop_qua', $gioHangHopQuaConLai);
+// Chỉ xóa những hộp quà mẫu đã thanh toán
+$gioHangHopMauConLai = $request->session()->get('gio_hang_hop_mau', []);
+
+foreach (array_keys($gioHangHopMau) as $idHopMau) {
+    unset($gioHangHopMauConLai[$idHopMau]);
+}
+
+$request->session()->put('gio_hang_hop_mau', $gioHangHopMauConLai);
 
 // Xóa thông tin lựa chọn thanh toán sau khi đặt hàng thành công
 $request->session()->forget('gio_hang_thanh_toan');

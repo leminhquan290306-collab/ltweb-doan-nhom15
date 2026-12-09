@@ -5,7 +5,7 @@
 @section('content')
 <main class="container">
     <section class="card">
-        <h2>📦 Đơn hàng cần gói</h2>
+        <h2>📦 {{ $tenNhom }}</h2>
 
         <form method="GET" action="{{ route('nhan-vien.don-hang.index') }}">
             <label for="ngay">Chọn ngày giao hàng:</label>
@@ -21,7 +21,9 @@
     </section>
 
     <section class="card">
-        <h3>Danh sách đơn giao ngày {{ \Carbon\Carbon::parse($ngay)->format('d/m/Y') }}</h3>
+        <h3>
+    {{ $tenNhom }} ngày {{ \Carbon\Carbon::parse($ngay)->format('d/m/Y') }}
+</h3>
 
         @forelse ($donHangs as $don)
             <article class="card">

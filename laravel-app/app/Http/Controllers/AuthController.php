@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use App\Models\GioHangNguoiDung;
 
 class AuthController extends Controller
 {
@@ -29,7 +30,35 @@ class AuthController extends Controller
         }
 
         Auth::login($user);
-        $request->session()->regenerate();
+$request->session()->regenerate();
+
+// Tải giỏ hàng riêng của tài khoản vừa đăng nhập
+$gioHangNguoiDung = GioHangNguoiDung::where(
+    'nguoi_dung_id',
+    $user->id
+)->first();
+
+$request->session()->put(
+    'gio_hang',
+    $gioHangNguoiDung?->gio_hang ?? []
+);
+
+$request->session()->put(
+    'gio_hang_hop_qua',
+    $gioHangNguoiDung?->gio_hang_hop_qua ?? []
+);
+
+$request->session()->put(
+    'gio_hang_hop_mau',
+    $gioHangNguoiDung?->gio_hang_hop_mau ?? []
+);
+
+// Xóa trạng thái tạo hộp và thanh toán tạm thời
+$request->session()->forget([
+    'gio_hang_thanh_toan',
+    'hop_qua_dang_tao',
+    'ma_hop_dang_sua',
+]);
 
 if ($user->vai_tro === 'quan_tri') {
     return redirect('/admin');
@@ -44,20 +73,25 @@ return redirect('/');
 
 public function logout(Request $request)
 {
-    // Lưu tạm giỏ hàng trước khi đăng xuất
-    $gioHang = $request->session()->get('gio_hang', []);
-    $gioHangHopQua = $request->session()->get('gio_hang_hop_qua', []);
+    $user = Auth::user();
 
-    // Đăng xuất tài khoản hiện tại
+    // Lưu giỏ hàng vào tài khoản trước khi đăng xuất
+    if ($user) {
+        GioHangNguoiDung::updateOrCreate(
+            ['nguoi_dung_id' => $user->id],
+            [
+                'gio_hang' => $request->session()->get('gio_hang', []),
+                'gio_hang_hop_qua' => $request->session()->get('gio_hang_hop_qua', []),
+                'gio_hang_hop_mau' => $request->session()->get('gio_hang_hop_mau', []),
+            ]
+        );
+    }
+
+    // Đăng xuất và hủy session cũ
     Auth::logout();
 
-    // Hủy session cũ và tạo CSRF token mới
     $request->session()->invalidate();
     $request->session()->regenerateToken();
-
-    // Khôi phục giỏ hàng
-    $request->session()->put('gio_hang', $gioHang);
-    $request->session()->put('gio_hang_hop_qua', $gioHangHopQua);
 
     return redirect('/login');
 }
